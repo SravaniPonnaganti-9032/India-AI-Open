@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:5000/api"
+    baseURL: "https://india-ai-open-8xlm.onrender.com/api"
 });
 
 // Automatically attach the saved login token
