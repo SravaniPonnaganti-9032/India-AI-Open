@@ -5,17 +5,11 @@ import socket from "./services/socket";
 import "./App.css";
 
 import BallCommentary from "./components/BallCommentary";
-import Login from "./components/Login";
 import Prediction from "./components/Prediction";
 import Leaderboard from "./components/Leaderboard";
 import AskMatch from "./components/AskMatch";
 
 function App() {
-    const [user, setUser] = useState(() => {
-        const savedUser = localStorage.getItem("user");
-        return savedUser ? JSON.parse(savedUser) : null;
-    });
-
     const [matches, setMatches] = useState([]);
     const [balls, setBalls] = useState([]);
     const [selectedMatchId] = useState(
@@ -25,7 +19,6 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Fan Chat states
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState("");
     const [chatError, setChatError] = useState("");
@@ -40,20 +33,10 @@ function App() {
                     `/matches/${selectedMatchId}`
                 );
 
-                setBalls(ballResponse.data.balls);
+                setBalls(ballResponse.data.balls || []);
 
-                // Chat history requires login
-                if (user) {
-                    const chatResponse = await API.get(
-                        `/chat/${selectedMatchId}`
-                    );
-
-                    setMessages(chatResponse.data.messages);
-                }
             } catch (err) {
-                setError(
-                    "Unable to load some data. Please try again."
-                );
+                setError("Unable to load match data. Please try again.");
                 console.error(err);
             } finally {
                 setLoading(false);
@@ -62,7 +45,6 @@ function App() {
 
         fetchData();
 
-        // Real-time scoreboard updates
         const handleScoreUpdate = (data) => {
             setMatches((previousMatches) =>
                 previousMatches.map((match) =>
@@ -87,7 +69,6 @@ function App() {
             }
         };
 
-        // Real-time chat updates
         const handleNewMessage = (message) => {
             if (String(message.matchId) !== selectedMatchId) {
                 return;
@@ -113,26 +94,8 @@ function App() {
             socket.off("scoreUpdate", handleScoreUpdate);
             socket.off("newMessage", handleNewMessage);
         };
-    }, [selectedMatchId, user]);
+    }, [selectedMatchId]);
 
-    // Login success
-    const handleLogin = (loggedInUser) => {
-        setUser(loggedInUser);
-        setError("");
-    };
-
-    // Logout
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-
-        setUser(null);
-        setMessages([]);
-        setNewMessage("");
-        setChatError("");
-    };
-
-    // Send chat message
     const sendMessage = async (e) => {
         e.preventDefault();
 
@@ -150,29 +113,17 @@ function App() {
         } catch (err) {
             setChatError(
                 err.response?.data?.message ||
-                "Unable to send message. Please try again."
+                "Chat requires login or is temporarily unavailable."
             );
         }
     };
-
-    // Show login page if user is not logged in
-    if (!user) {
-        return <Login onLogin={handleLogin} />;
-    }
 
     return (
         <div className="app">
             <header className="navbar">
                 <h1>🏏 India AI Open</h1>
-
                 <span>AI-Powered Cricket Platform</span>
-
-                <div>
-                    <span>Welcome, {user.name}</span>
-                    <button onClick={handleLogout}>
-                        Logout
-                    </button>
-                </div>
+                <span>Welcome, Cricket Fan!</span>
             </header>
 
             <main className="container">
@@ -217,18 +168,19 @@ function App() {
                 </div>
 
                 <BallCommentary balls={balls} />
+
                 <Prediction matchId={selectedMatchId} />
+
                 <Leaderboard matchId={selectedMatchId} />
+
                 <AskMatch matchId={selectedMatchId} />
-                {/* Fan Chat */}
+
                 <section className="chat-section">
                     <h2>💬 Fan Chat</h2>
 
                     <div className="chat-messages">
                         {messages.length === 0 ? (
-                            <p>
-                                No messages yet. Start the conversation!
-                            </p>
+                            <p>No messages yet. Start the conversation!</p>
                         ) : (
                             messages.map((message) => (
                                 <div
@@ -256,9 +208,7 @@ function App() {
                             maxLength={300}
                         />
 
-                        <button type="submit">
-                            Send
-                        </button>
+                        <button type="submit">Send</button>
                     </form>
 
                     {chatError && (
